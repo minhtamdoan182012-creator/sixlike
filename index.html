@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Mini Tower Defense</title>
+    <style>
+        canvas { background: #2c3e50; display: block; margin: 0 auto; border: 5px solid #34495e; }
+        body { background: #1a1a1a; color: white; text-align: center; font-family: sans-serif; }
+    </style>
+</head>
+<body>
+    <h1>Mini Tower Defense 2D</h1>
+    <p>Tiền: <span id="money">100</span>$ | Máu: <span id="health">10</span></p>
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let money = 100;
+        let health = 10;
+
+        // Định nghĩa đường đi của quái (Waypoints)
+        const waypoints = [
+            {x: 0, y: 100}, {x: 600, y: 100}, {x: 600, y: 400}, {x: 100, y: 400}, {x: 100, y: 600}
+        ];
+
+        class Enemy {
+            constructor() {
+                this.x = waypoints[0].x;
+                this.y = waypoints[0].y;
+                this.speed = 1.5;
+                this.waypointIndex = 0;
+                this.radius = 15;
+                this.hp = 100;
+            }
+
+            draw() {
+                ctx.fillStyle = 'red';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            update() {
+                const target = waypoints[this.waypointIndex + 1];
+                if (target) {
+                    const dx = target.x - this.x;
+                    const dy = target.y - this.y;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist < 5) {
+                        this.waypointIndex++;
+                    } else {
+                        this.x += (dx / dist) * this.speed;
+                        this.y += (dy / dist) * this.speed;
+                    }
+                } else {
+                    health--;
+                    this.hp = 0; // Quái biến mất khi về đích
+                }
+            }
+        }
+
+        const enemies = [];
+        setInterval(() => enemies.push(new Enemy()), 2000); // Tạo quái mỗi 2 giây
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Vẽ đường đi
+            ctx.strokeStyle = '#7f8c8d';
+            ctx.lineWidth = 40;
+            ctx.beginPath();
+            ctx.moveTo(waypoints[0].x, waypoints[0].y);
+            waypoints.forEach(w => ctx.lineTo(w.x, w.y));
+            ctx.stroke();
+
+            // Cập nhật quái
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                enemies[i].update();
+                enemies[i].draw();
+                if (enemies[i].hp <= 0) enemies.splice(i, 1);
+            }
+
+            document.getElementById('money').innerText = money;
+            document.getElementById('health').innerText = health;
+
+            if (health > 0) requestAnimationFrame(animate);
+            else alert("Game Over!");
+        }
+
+        animate();
+    </script>
+</body>
